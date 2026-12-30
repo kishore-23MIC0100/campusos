@@ -31,6 +31,7 @@ import reportsRoutes from './routes/reports.js';
 import payrollRoutes from './routes/payroll.js';
 import staffRoutes from './routes/staff.js';
 import assessmentsRoutes from './routes/assessments.js';
+import deskRoutes from './routes/desk.js';
 import transportRoutes from './routes/transport.js';
 
 dotenv.config();
@@ -141,6 +142,7 @@ app.use('/api/payroll', payrollRoutes);
 app.use('/api/staff', staffRoutes);
 app.use('/api/assessments', assessmentsRoutes);
 app.use('/api/transport', transportRoutes);
+app.use('/api/desk', deskRoutes);
 
 app.use('/api', (_req, res) => { res.status(404).json({ error: 'API endpoint not found.' }); });
 

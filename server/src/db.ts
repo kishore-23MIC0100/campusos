@@ -34,6 +34,7 @@ export interface DatabaseState {
   transport_vehicles: any[];
   transport_stops: any[];
   transport_allocations: any[];
+  desk_records: any[];
 }
 
 const defaultState: DatabaseState = {
@@ -68,6 +69,7 @@ const defaultState: DatabaseState = {
   transport_vehicles: [],
   transport_stops: [],
   transport_allocations: [],
+  desk_records: [],
 };
 
 export class PureDatabase {
@@ -146,7 +148,7 @@ export class PureDatabase {
         const saved = typeof result.rows[0].state === 'string'
           ? JSON.parse(result.rows[0].state)
           : result.rows[0].state;
-        this.data = { ...defaultState, ...saved };
+        this.data = { ...structuredClone(defaultState), ...saved };
       } else {
         this.data = JSON.parse(JSON.stringify(defaultState));
       }
@@ -192,7 +194,7 @@ export class PureDatabase {
       }
       if (fs.existsSync(this.filePath)) {
         const raw = fs.readFileSync(this.filePath, 'utf-8');
-        return { ...defaultState, ...JSON.parse(raw) };
+        return { ...structuredClone(defaultState), ...JSON.parse(raw) };
       }
     } catch (err) {
       throw new Error('Cannot read the Scholaxys database. Restore the data file before starting.', { cause: err });

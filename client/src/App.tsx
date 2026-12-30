@@ -13,6 +13,7 @@ import { LandingPage } from "./pages/LandingPage";
 import { DedicatedLogin } from "./pages/auth/DedicatedLogin";
 import { PortalGateway } from "./pages/auth/PortalGateway";
 import { AppLayout } from "./components/layout/AppLayout";
+const SchoolDesk = lazy(() => import("./pages/desk/SchoolDesk"));
 const DashboardDispatcher = lazy(() =>
   import("./pages/dashboard/DashboardDispatcher").then((module) => ({
     default: module.DashboardDispatcher,
@@ -176,6 +177,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({
   const staffRoutes = [
     "/dashboard",
     "/staff-services",
+    "/desk",
     "/leave",
     "/transport",
     "/events",
@@ -256,6 +258,7 @@ export function App() {
                 />
 
                 {/* Protected Application Modules */}
+                <Route path="/desk/:section?" element={<ProtectedRoute><SchoolDesk /></ProtectedRoute>} />
                 <Route
                   path="/dashboard"
                   element={

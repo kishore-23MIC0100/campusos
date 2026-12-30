@@ -1,23 +1,22 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { RotateCcw, Pause, Play, ArrowUpRight } from "lucide-react";
+import { RotateCcw, Pause, Play, Box, ImageIcon } from "lucide-react";
 import type { CampusArea } from "./ModernCampus";
 const Scene = lazy(() => import("./ModernCampus"));
 const areas = {
   academic: {
     name: "Academic wing",
-    detail:
-      "A connected space for attendance, timetables, and everyday learning.",
+    detail: "Plan lessons, arrange class cover and review progress cards.",
     tag: "Learning & teaching",
   },
   library: {
     name: "Knowledge centre",
-    detail: "Keep homework, assessments, and student progress in one place.",
+    detail: "Track library loans, equipment and return dates.",
     tag: "Resources & discovery",
   },
   sports: {
     name: "Campus life",
-    detail: "Bring school events, activities, and campus operations together.",
+    detail: "Check bus pickups, campus events and visitor approvals.",
     tag: "Beyond the classroom",
   },
 };
@@ -42,12 +41,15 @@ export function CampusExperience({
 }) {
   const [area, setArea] = useState<CampusArea>("academic");
   const [supported, setSupported] = useState(false);
+  const [explore, setExplore] = useState(false);
   const [sceneKey, setSceneKey] = useState(0);
   const container = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(true);
   useEffect(() => {
     if (!container.current || !("IntersectionObserver" in window)) return;
-    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { rootMargin: "80px" });
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), {
+      rootMargin: "80px",
+    });
     observer.observe(container.current);
     return () => observer.disconnect();
   }, []);
@@ -64,21 +66,42 @@ export function CampusExperience({
   const fallback = (
     <img
       className="campus-fallback"
-      src="/campus_aerial_panoramic.jpg"
-      alt="Aerial view of a landscaped school campus"
+      src={
+        {
+          academic: "/real_school_academic_wing.jpg",
+          library: "/indian_library_auditorium.jpg",
+          sports: "/indian_sports_complex.jpg",
+        }[area]
+      }
+      fetchPriority="high"
+      alt={areas[area].name}
     />
   );
   return (
     <div ref={container} className="campus-experience">
       <div className="scene-heading">
-        <span>Explore your connected campus</span>
-        <span className="scene-dimension">Interactive 3D</span>
+        <span>Explore campus</span>
+        {supported && (
+          <button className="model-toggle" onClick={() => setExplore(!explore)}>
+            {explore ? (
+              <>
+                <ImageIcon size={15} />
+                Photos
+              </>
+            ) : (
+              <>
+                <Box size={15} />
+                Explore in 3D
+              </>
+            )}
+          </button>
+        )}
       </div>
       <div
         className="campus-scene"
         aria-label="Interactive campus illustration. Select an area using the buttons below."
       >
-        {supported ? (
+        {supported && explore ? (
           <SceneBoundary fallback={fallback}>
             <Suspense fallback={fallback}>
               <Scene
@@ -93,27 +116,25 @@ export function CampusExperience({
           fallback
         )}
       </div>
-      <div className="scene-controls">
-        <button
-          onClick={() => setSceneKey((x) => x + 1)}
-          title="Reset campus view"
-          aria-label="Reset campus view"
-        >
-          <RotateCcw size={15} />
-        </button>
-        <button
-          onClick={onToggleMotion}
-          aria-label={reduced ? "Enable campus motion" : "Pause campus motion"}
-          aria-pressed={reduced}
-        >
-          {reduced ? <Play size={15} /> : <Pause size={15} />}
-        </button>
-      </div>
-      <div
-        className="campus-tabs"
-        role="tablist"
-        aria-label="Explore campus areas"
-      >
+      {supported && explore && (
+        <div className="scene-controls">
+          <button
+            onClick={() => setSceneKey((x) => x + 1)}
+            title="Reset campus view"
+            aria-label="Reset campus view"
+          >
+            <RotateCcw size={15} />
+          </button>
+          <button
+            onClick={onToggleMotion}
+            aria-label={reduced ? "Enable campus motion" : "Pause campus motion"}
+            aria-pressed={reduced}
+          >
+            {reduced ? <Play size={15} /> : <Pause size={15} />}
+          </button>
+        </div>
+      )}
+      <div className="campus-tabs" role="tablist" aria-label="Explore campus areas">
         {Object.entries(areas).map(([key, value]) => (
           <button
             role="tab"
@@ -127,10 +148,7 @@ export function CampusExperience({
               if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
                 e.preventDefault();
                 const keys = Object.keys(areas) as CampusArea[];
-                const next =
-                  keys[
-                    (keys.indexOf(area) + (e.key === "ArrowRight" ? 1 : 2)) % 3
-                  ];
+                const next = keys[(keys.indexOf(area) + (e.key === "ArrowRight" ? 1 : 2)) % 3];
                 setArea(next);
                 document.getElementById(`tab-${next}`)?.focus();
               }
@@ -150,7 +168,6 @@ export function CampusExperience({
           <span>{areas[area].tag}</span>
           <p>{areas[area].detail}</p>
         </div>
-        <ArrowUpRight size={22} />
       </div>
     </div>
   );
