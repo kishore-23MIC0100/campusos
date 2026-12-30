@@ -1,3 +1,4 @@
+import { accessibleStudents } from '../middleware/access.js';
 import { Router, Request, Response } from 'express';
 import { getDb } from '../db.js';
 import { authMiddleware, requireRoles } from '../middleware/auth.js';
@@ -32,19 +33,9 @@ router.get('/my-children', authMiddleware, requireRoles('PARENT'), (req: Request
     const db = getDb();
     const userId = req.user!.id;
 
-    // Find parent record by user_id or email
-    const parent = db.prepare('SELECT * FROM parents WHERE user_id = ? OR email = ?').get(userId, req.user!.email) as any;
-
-    let children: any[] = [];
-    if (parent && parent.children_ids) {
-      const childIds = JSON.parse(parent.children_ids || '[]');
-      if (childIds.length > 0) {
-        const placeholders = childIds.map(() => '?').join(',');
-        children = db.prepare(`SELECT * FROM students WHERE id IN (${placeholders})`).all(...childIds);
-      }
-    } else {
-      children = db.prepare('SELECT * FROM students WHERE parent_id = ?').all(userId);
-    }
+    const parent = db.prepare('SELECT * FROM parents WHERE user_id = ?').get(userId)
+      || db.prepare('SELECT * FROM parents WHERE email = ?').all(req.user!.email).find(row => !row.user_id);
+    const children = accessibleStudents(req.user!, db) || [];
 
     // Attach deep academic context to each child (attendance %, recent homework, performance summary)
     const enrichedChildren = children.map((c: any) => {

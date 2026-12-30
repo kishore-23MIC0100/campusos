@@ -1,18 +1,14 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { api, type User } from "../../services/api";
+import { pages as deskPages } from "../../pages/desk/directory";
+import type { Section } from "../../../../server/src/desk/types";
+import { api, apiFetch, type User } from "../../services/api";
 import { BrandLogo } from "../brand/BrandLogo";
 import { useWorkspaceTheme } from "../../hooks/useWorkspaceTheme";
 import {
   LayoutDashboard,
+  PanelsTopLeft,
   Users,
   GraduationCap,
   HeartHandshake,
@@ -64,6 +60,7 @@ function navigation(role?: User["role"]) {
       label: "Workspace",
       items: [
         { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
+        { label: "School desk", path: "/desk", icon: PanelsTopLeft },
       ],
     },
     {
@@ -188,9 +185,7 @@ function navigation(role?: User["role"]) {
     .filter((group) => group.items.length);
 }
 
-type Notification = Awaited<
-  ReturnType<typeof api.getNotifications>
->["notifications"][number];
+type Notification = Awaited<ReturnType<typeof api.getNotifications>>["notifications"][number];
 
 export function AppLayout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
@@ -224,17 +219,40 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const searchRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
   const navGroups = useMemo(() => navigation(user?.role), [user?.role]);
+  const [availableTools, setAvailableTools] = useState<NavItem[]>([]);
+  useEffect(() => {
+    const controller = new AbortController();
+    const dialog = commandRef.current;
+    const loadTools = () => {
+      if (!dialog?.open) return;
+      void apiFetch<{ sections: Section[] }>("/desk/tools", { signal: controller.signal })
+        .then(({ sections }) =>
+          setAvailableTools(
+            sections.map((key) => ({
+              label: deskPages[key][0],
+              path: "/desk/" + key,
+              icon: deskPages[key][1],
+            })),
+          ),
+        )
+        .catch(() => setAvailableTools([]));
+    };
+    dialog?.addEventListener("toggle", loadTools);
+    return () => {
+      controller.abort();
+      dialog?.removeEventListener("toggle", loadTools);
+    };
+  }, [user?.id]);
   const allPages = useMemo(
     () => [
       ...navGroups.flatMap((group) => group.items),
+      ...availableTools,
       { label: "Settings", path: "/settings", icon: Settings },
     ],
-    [navGroups],
+    [navGroups, availableTools],
   );
   const currentPage = allPages.find(
-    (item) =>
-      location.pathname === item.path ||
-      location.pathname.startsWith(`${item.path}/`),
+    (item) => location.pathname === item.path || location.pathname.startsWith(`${item.path}/`),
   );
   const matches = allPages.filter((item) =>
     item.label.toLowerCase().includes(query.trim().toLowerCase()),
@@ -262,9 +280,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
       setNotifications(result.notifications || []);
       setUnread(result.unreadCount || 0);
     } catch {
-      setNotificationError(
-        "Notifications could not be loaded. Please try again.",
-      );
+      setNotificationError("Notifications could not be loaded. Please try again.");
     } finally {
       setNotificationLoading(false);
     }
@@ -282,9 +298,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         }
       } catch {
         if (active)
-          setNotificationError(
-            "Notifications could not be loaded. Please try again.",
-          );
+          setNotificationError("Notifications could not be loaded. Please try again.");
       } finally {
         if (active) setNotificationLoading(false);
       }
@@ -325,9 +339,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
     const previous = document.activeElement as HTMLElement | null;
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    drawerRef.current
-      ?.querySelector<HTMLButtonElement>(".workspace-close")
-      ?.focus();
+    drawerRef.current?.querySelector<HTMLButtonElement>(".workspace-close")?.focus();
     const trapFocus = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
       const elements = drawerRef.current?.querySelectorAll<HTMLElement>(
@@ -356,18 +368,17 @@ export function AppLayout({ children }: { children: ReactNode }) {
     try {
       if (!item.is_read) await api.markNotificationRead(item.id);
       await loadNotifications();
+      const destination = item.link ?? item.link_url;
       const safeLink =
-        typeof item.link === "string" &&
-        item.link.startsWith("/") &&
-        !item.link.startsWith("//");
+        typeof destination === "string" &&
+        destination.startsWith("/") &&
+        !destination.startsWith("//");
       if (safeLink) {
         setNotificationOpen(false);
-        navigate(item.link);
+        navigate(destination);
       }
     } catch {
-      setNotificationError(
-        "We could not update this notification. Please try again.",
-      );
+      setNotificationError("We could not update this notification. Please try again.");
     }
   }
 
@@ -448,11 +459,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="workspace-sidebar-bottom">
-          <NavLink
-            className="workspace-nav-item"
-            to="/settings"
-            title="Settings"
-          >
+          <NavLink className="workspace-nav-item" to="/settings" title="Settings">
             <Settings size={18} strokeWidth={1.7} />
             <span>Settings</span>
           </NavLink>
@@ -461,11 +468,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             onClick={() => setCollapsed(!collapsed)}
             title={collapsed ? "Expand navigation" : "Collapse navigation"}
           >
-            {collapsed ? (
-              <PanelLeftOpen size={18} />
-            ) : (
-              <PanelLeftClose size={18} />
-            )}
+            {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
             <span>Collapse sidebar</span>
           </button>
           <div className="workspace-profile">
@@ -512,11 +515,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
               aria-label={`Switch to ${workspaceTheme === "dark" ? "light" : "dark"} workspace theme`}
               onClick={toggleTheme}
             >
-              {workspaceTheme === "dark" ? (
-                <Sun size={18} />
-              ) : (
-                <Moon size={18} />
-              )}
+              {workspaceTheme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
             </button>
             <button
               ref={searchRef}
@@ -543,10 +542,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 )}
               </button>
               {notificationOpen && (
-                <section
-                  className="workspace-notifications"
-                  aria-label="Notifications"
-                >
+                <section className="workspace-notifications" aria-label="Notifications">
                   <div className="workspace-notifications-heading">
                     <h2>Notifications</h2>
                     <button
@@ -581,18 +577,14 @@ export function AppLayout({ children }: { children: ReactNode }) {
                               <span>{item.message}</span>
                               <small>
                                 {item.created_at
-                                  ? new Date(
-                                      item.created_at,
-                                    ).toLocaleDateString("en-IN", {
+                                  ? new Date(item.created_at).toLocaleDateString("en-IN", {
                                       day: "numeric",
                                       month: "short",
                                     })
                                   : ""}
                               </small>
                             </span>
-                            {!item.is_read && (
-                              <span className="workspace-unread-dot" />
-                            )}
+                            {!item.is_read && <span className="workspace-unread-dot" />}
                           </button>
                         ))}
                       </div>
@@ -625,10 +617,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <Link to="/" className="workspace-campus-link">
               Campus site <ArrowUpRight size={15} />
             </Link>
-            <span
-              className="workspace-topbar-avatar"
-              aria-label={user?.fullName}
-            >
+            <span className="workspace-topbar-avatar" aria-label={user?.fullName}>
               {initials}
             </span>
           </div>
@@ -682,11 +671,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <div className="workspace-command-results">
           {matches.length ? (
             matches.map((item) => (
-              <Link
-                key={item.path}
-                to={item.path}
-                onClick={() => commandRef.current?.close()}
-              >
+              <Link key={item.path} to={item.path} onClick={() => commandRef.current?.close()}>
                 <item.icon size={18} />
                 <span>{item.label}</span>
                 <ArrowUpRight size={15} />

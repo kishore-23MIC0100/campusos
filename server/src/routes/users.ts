@@ -51,6 +51,11 @@ router.put('/:id/approve', authMiddleware, requireRoles('SUPER_ADMIN', 'SCHOOL_A
 
     if (user.role === 'SUPER_ADMIN' && req.user!.role !== 'SUPER_ADMIN') return res.status(403).json({ error: 'Only an executive administrator can approve this role.' });
     if (user.status !== 'PENDING') return res.status(409).json({ error: 'Only pending access requests can be approved.' });
+    if (user.role === 'STUDENT' && user.student_id) {
+      const conflict = db.prepare('SELECT * FROM students WHERE student_id = ?').all(user.student_id)
+        .some(profile => profile.user_id !== user.id);
+      if (conflict) return res.status(409).json({ error: 'This student code already exists. Verify the account and link it through School desk > Family access before approval.' });
+    }
     db.prepare('UPDATE users SET status = "APPROVED", updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(id);
 
     // If student, create student directory record if doesn't exist

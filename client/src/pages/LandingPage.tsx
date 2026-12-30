@@ -28,11 +28,7 @@ export const LandingPage = () => {
   const { root, dark, setDark } = usePresentation();
   const [menu, setMenu] = useState(false);
   return (
-    <div
-      ref={root}
-      className="presentation landing"
-      data-theme={dark ? "dark" : "light"}
-    >
+    <div ref={root} className="presentation landing" data-theme={dark ? "dark" : "light"}>
       <a href="#main" className="skip-link">
         Skip to content
       </a>
@@ -61,9 +57,7 @@ export const LandingPage = () => {
             <button
               className="icon-button"
               onClick={() => setDark(!dark)}
-              aria-label={
-                dark ? "Switch to light theme" : "Switch to dark theme"
-              }
+              aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
             >
               {dark ? <Sun size={18} /> : <Moon size={18} />}
             </button>
@@ -92,27 +86,23 @@ export const LandingPage = () => {
               <span className="label-mark">
                 <GraduationCap size={15} />
               </span>{" "}
-              A better day on campus
+              School management for every role
             </div>
             <h1>
-              One campus.
+              Your school day.
               <br />
-              <span>Every possibility.</span>
+              <span>All in one place.</span>
             </h1>
             <p>
-              Bring people, learning, and everyday operations together. Make
-              more room for what matters.
+              Plan lessons, follow progress and manage school fees in one shared workspace.
             </p>
             <div className="hero-actions">
-              <Link
-                className="button button-primary"
-                to={user ? "/dashboard" : "/login"}
-              >
-                {user ? "Open your workspace" : "Enter your campus"}
+              <Link className="button button-primary" to={user ? "/dashboard" : "/login"}>
+                {user ? "Open your workspace" : "Find your workspace"}
                 <ArrowRight size={18} />
               </Link>
               <a className="text-link" href="#platform">
-                Discover Scholaxys <ChevronDown size={16} />
+                Explore tools <ChevronDown size={16} />
               </a>
             </div>
           </div>
@@ -123,30 +113,23 @@ export const LandingPage = () => {
             />
           </div>
         </section>
-        <div className="principles page-width">
-          <p>
-            Thoughtfully connected.
-            <br />
-            <strong>Built around your school day.</strong>
-          </p>
-          <div>
-            <ShieldCheck size={21} />
-            <span>Role-based access</span>
-          </div>
-          <div>
-            <Users size={21} />
-            <span>One school community</span>
-          </div>
-          <div>
-            <LayoutDashboard size={21} />
-            <span>Everyday clarity</span>
-          </div>
-        </div>
-        <section
-          id="platform"
-          className="platform-section page-width"
-          data-reveal
-        >
+        <nav className="portal-links page-width" aria-label="Sign in by role">
+          <strong>Quick sign-in</strong>
+          {[
+            { name: "Administration", path: "admin", icon: LayoutDashboard },
+            { name: "Teachers", path: "teacher", icon: BookOpen },
+            { name: "Students", path: "student", icon: GraduationCap },
+            { name: "Parents", path: "parent", icon: Users },
+            { name: "Staff", path: "staff", icon: ShieldCheck },
+          ].map(({ name, path, icon: Icon }) => (
+            <Link key={path} to={"/" + path + "/login"}>
+              <Icon size={19} />
+              {name}
+              <ArrowUpRight size={14} />
+            </Link>
+          ))}
+        </nav>
+        <section id="platform" className="platform-section page-width" data-reveal>
           <div className="section-intro">
             <span className="section-label">The Scholaxys platform</span>
             <h2>
@@ -155,8 +138,8 @@ export const LandingPage = () => {
               More education.
             </h2>
             <p>
-              From the first roll call to the final bell, everything your team
-              needs to keep the day moving.
+              From the first roll call to the final bell, everything your team needs to keep
+              the day moving.
             </p>
           </div>
           <div className="feature-layout">
@@ -164,10 +147,10 @@ export const LandingPage = () => {
               <div className="feature-icon">
                 <BookOpen size={25} />
               </div>
-              <h3>Learning, without the loose ends.</h3>
+              <h3>From lesson plan to progress card.</h3>
               <p>
-                Attendance, homework, assessments, and student progress.
-                Connected tools that give teachers time to teach.
+                Teachers can plan lessons, build papers and review answer sheets. Families can
+                add their own reflections to a student’s progress card.
               </p>
               <div className="feature-tags">
                 <span>
@@ -193,17 +176,13 @@ export const LandingPage = () => {
                 <div className="feature-icon">
                   <Users size={24} />
                 </div>
-                <h3>
-                  A shared view.
-                  <br />
-                  The right perspective.
-                </h3>
+                <h3>A direct line to the office.</h3>
                 <p>
-                  Dedicated workspaces for administrators, teachers, staff,
-                  students, and families. Everyone knows their next step.
+                  Check a balance, print a receipt or send the school a question. Each family
+                  sees the records linked to their account.
                 </p>
-                <Link to="/login" className="text-link">
-                  Find your workspace <ArrowUpRight size={17} />
+                <Link to={user ? "/desk" : "/login"} className="text-link">
+                  Open the school desk <ArrowUpRight size={17} />
                 </Link>
               </article>
               <article>
@@ -212,11 +191,11 @@ export const LandingPage = () => {
                 </div>
                 <h3>Keep the whole day in sync.</h3>
                 <p>
-                  Manage leave, school events, announcements, and transport from
-                  a single place.
+                  Arrange class cover, approve a visitor or confirm a bus pickup. Staff can see
+                  their own tasks and respond from a phone.
                 </p>
                 <div className="feature-bottom">
-                  <span>People. Plans. Progress.</span>
+                  <span>Timetables and campus services</span>
                   <CalendarDays size={28} />
                 </div>
               </article>
@@ -240,8 +219,8 @@ export const LandingPage = () => {
               <br />a thousand small things.
             </h2>
             <p>
-              Give your team a clear place to manage them. Organised records,
-              useful insights, and less time switching between tools.
+              Use the school desk to follow an admission from the first enquiry through
+              enrolment and into the student directory.
             </p>
             <ul>
               <li>
@@ -255,24 +234,20 @@ export const LandingPage = () => {
                 <LayoutDashboard size={20} />
                 <div>
                   <strong>A clearer daily picture</strong>
-                  <span>Your school’s data, in your workspace.</span>
+                  <span>See follow-ups, collections and overdue balances.</span>
                 </div>
               </li>
               <li>
                 <Wallet size={20} />
                 <div>
                   <strong>Operations that stay organised</strong>
-                  <span>Staff records, leave, payroll, and reporting.</span>
+                  <span>Admissions, fee reconciliation, staff records and payroll.</span>
                 </div>
               </li>
             </ul>
           </div>
         </section>
-        <section
-          id="community"
-          className="community-section page-width"
-          data-reveal
-        >
+        <section id="community" className="community-section page-width" data-reveal>
           <div className="section-intro">
             <h2>Your place in the campus.</h2>
             <p>A focused workspace for every part of your school community.</p>
@@ -281,31 +256,31 @@ export const LandingPage = () => {
             {[
               {
                 name: "Administration",
-                desc: "Lead with a clear view.",
+                desc: "Admissions and fees",
                 path: "/admin/login",
                 icon: LayoutDashboard,
               },
               {
                 name: "Teachers",
-                desc: "Make time for teaching.",
+                desc: "Lessons and reviews",
                 path: "/teacher/login",
                 icon: BookOpen,
               },
               {
                 name: "Students",
-                desc: "Own your learning journey.",
+                desc: "Classwork and goals",
                 path: "/student/login",
                 icon: GraduationCap,
               },
               {
                 name: "Parents",
-                desc: "Stay close to their progress.",
+                desc: "Progress and receipts",
                 path: "/parent/login",
                 icon: Users,
               },
               {
                 name: "Staff",
-                desc: "Keep the campus moving.",
+                desc: "Shifts and visitors",
                 path: "/staff/login",
                 icon: ShieldCheck,
               },

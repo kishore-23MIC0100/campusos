@@ -1,3 +1,4 @@
+import { DeskShortcuts } from "../desk/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, CalendarDays, RefreshCw, AlertCircle, Inbox, Clock3, type LucideIcon } from 'lucide-react';
@@ -23,7 +24,7 @@ export function useWorkspaceData<T>(load: () => Promise<T>) {
 
 export function DashboardHeader({ eyebrow, title, description, action, refresh, loading }: { eyebrow: string; title: string; description: string; action?: ReactNode; refresh: () => void; loading: boolean }) {
   const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
-  return <header className="overview-header"><div><div className="overview-eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div><div className="overview-header-actions"><span className="overview-date"><CalendarDays size={15} />{today}</span><div><button className="workspace-secondary overview-refresh" disabled={loading} onClick={refresh} aria-label="Refresh dashboard"><RefreshCw size={15} className={loading ? 'is-refreshing' : ''} /><span>Refresh</span></button>{action}</div></div></header>;
+  return <><header className="overview-header"><div><div className="overview-eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div><div className="overview-header-actions"><span className="overview-date"><CalendarDays size={15} />{today}</span><div><button className="workspace-secondary overview-refresh" disabled={loading} onClick={refresh} aria-label="Refresh dashboard"><RefreshCw size={15} className={loading ? 'is-refreshing' : ''} /><span>Refresh</span></button>{action}</div></div></header><DeskShortcuts loading={loading}/></>;
 }
 
 export function DashboardFeedback({ loading, error, refresh, children }: { loading: boolean; error: string; refresh: () => void; children: ReactNode }) {

@@ -2,6 +2,10 @@
 
 Scholaxys is a React school operations workspace with role-specific dashboards, a Three.js / React Three Fiber campus landing experience, and an Express API. PostgreSQL persists deployed records; a local JSON database supports development demos.
 
+## School desk
+
+Open **School desk** from a dashboard or search by tool name. It brings admissions, fees, class planning, progress cards, visitor passes, staff check-ins, bus confirmations, resources and family requests into the existing role portals. Read the [review guide and configuration notes](docs/SCHOOL_DESK.md) for a walkthrough, optional services and deployment limits.
+
 ## Run locally
 
 Use Node.js 24 LTS and npm.

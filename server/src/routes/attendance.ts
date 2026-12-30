@@ -1,3 +1,4 @@
+import { context, schoolDay } from '../desk/core.js';
 import { accessibleStudents, scopeAcademicRecords, canAccessClass } from '../middleware/access.js';
 import { Router, Request, Response } from 'express';
 import { getDb } from '../db.js';
@@ -90,12 +91,21 @@ router.post('/bulk', authMiddleware, (req: Request, res: Response) => {
         });
       }
     }
-    const targetDate = date || new Date().toISOString().split('T')[0];
+    const targetDate = date || schoolDay();
     const marker = req.user!.fullName;
     const roster = db.prepare('SELECT * FROM students WHERE grade = ? AND section = ?').all(grade, section);
-    const rosterIds = new Set(roster.flatMap(student => [student.id, student.student_id]));
+    const rosterIds = new Set(roster.flatMap(student => [student.id, student.student_id]).filter(Boolean));
     if (!/^\d{4}-\d{2}-\d{2}$/.test(targetDate) || Number.isNaN(Date.parse(targetDate)) || records.length > 1000 || new Set(records.map((item: any) => item?.studentId)).size !== records.length || records.some((item: any) => !item || !rosterIds.has(item.studentId) || !['PRESENT', 'ABSENT', 'LATE', 'EXCUSED'].includes(item.status))) return res.status(400).json({ error: 'Use valid dates, unique students in this class, and supported attendance statuses.' });
 
+    const byId = new Map<string, any>();
+    for (const student of roster) {
+      for (const id of [student.id, student.student_id, student.user_id]) if (id) byId.set(id, student);
+    }
+    if (new Set(records.map(item => byId.get(item.studentId)?.id)).size !== records.length)
+      return res.status(400).json({ error: 'Each student can only be marked once.' });
+    const old = new Map(db.prepare('SELECT student_id, status FROM attendance_records WHERE grade = ? AND section = ? AND date = ?')
+      .all(grade, section, targetDate).map(r => [byId.get(r.student_id)?.id, r.status]));
+    const desk = context(req.user!);
     const insertStmt = db.prepare(`
       INSERT INTO attendance_records (id, date, grade, section, student_id, student_name, roll_no, status, marked_by, remarks)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -104,33 +114,42 @@ router.post('/bulk', authMiddleware, (req: Request, res: Response) => {
     const insertMany = db.transaction((items: any[]) => {
       db.prepare('DELETE FROM attendance_records WHERE grade = ? AND section = ? AND date = ?').run(grade, section, targetDate);
       for (const item of items) {
+        const student = byId.get(item.studentId);
+        const prior = old.get(student.id);
+        if (prior !== item.status && (item.status === 'ABSENT' || prior === 'ABSENT')) {
+          const title = item.status === 'ABSENT' ? 'Absence recorded' : 'Attendance corrected';
+          desk.informFamily(student.id, 'progress', title + ' · ' + targetDate, '/attendance');
+        }
         const recordId = `att_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
         insertStmt.run(
           recordId,
           targetDate,
           grade,
           section,
-          item.studentId,
-          item.studentName,
+          student.id,
+          [student.first_name, student.last_name].join(" ").trim(),
           item.rollNo || 0,
           item.status || 'PRESENT',
           marker,
           item.remarks || null
         );
       }
-    });
-
-    insertMany(records);
-
-    // Update students attendance_pct approximation
-    for (const item of records) {
-      const allStudentRecords = db.prepare('SELECT status FROM attendance_records WHERE student_id = ?').all(item.studentId) as any[];
-      if (allStudentRecords.length > 0) {
-        const pCount = allStudentRecords.filter(r => r.status === 'PRESENT').length;
-        const newPct = parseFloat(((pCount / allStudentRecords.length) * 100).toFixed(1));
-        db.prepare('UPDATE students SET attendance_pct = ? WHERE id = ?').run(newPct, item.studentId);
+      // Aggregate the class in one pass, including records stored under older identifiers.
+      const counts = new Map<string, { present:number; total:number }>();
+      for (const r of db.prepare('SELECT student_id, status FROM attendance_records').all()) {
+        const id = byId.get(r.student_id)?.id;
+        if (!id) continue;
+        const stat = counts.get(id) || {present:0,total:0};
+        stat.total++;
+        if (r.status === 'PRESENT' || r.status === 'LATE') stat.present++;
+        counts.set(id,stat);
       }
-    }
+      for (const s of roster) {
+        const stat = counts.get(s.id);
+        if (stat) s.attendance_pct = Number((stat.present / stat.total * 100).toFixed(1));
+      }
+    });
+    insertMany(records);
 
     logAudit(
       req.user!.id,

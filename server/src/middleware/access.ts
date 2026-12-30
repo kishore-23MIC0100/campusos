@@ -5,11 +5,12 @@ import { authMiddleware, type AuthenticatedUser } from './auth.js';
 export function accessibleStudents(user: AuthenticatedUser, db = getDb()): any[] | null {
   if (['SUPER_ADMIN', 'SCHOOL_ADMIN', 'TEACHER'].includes(user.role)) return null;
   const students = db.prepare('SELECT * FROM students').all();
-  if (user.role === 'STUDENT') return students.filter(student => student.user_id === user.id || (user.studentId && student.student_id === user.studentId));
+  if (user.role === 'STUDENT') return students.filter(student => student.user_id === user.id || (!student.user_id && user.studentId && student.student_id === user.studentId));
   if (user.role === 'PARENT') {
-    const parent = db.prepare('SELECT * FROM parents WHERE user_id = ? OR email = ?').get(user.id, user.email);
+    const parent = db.prepare('SELECT * FROM parents WHERE user_id = ?').get(user.id)
+      || db.prepare('SELECT * FROM parents WHERE email = ?').all(user.email).find(row => !row.user_id);
     let ids: string[] = [];
-    try { ids = JSON.parse(parent?.children_ids || '[]'); } catch { /* malformed links grant no access */ }
+    try { const links = JSON.parse(parent?.children_ids || '[]'); if (Array.isArray(links)) ids = links; } catch { /* malformed links grant no access */ }
     return students.filter(student => student.parent_id === user.id || ids.includes(student.id) || ids.includes(student.student_id));
   }
   return [];
@@ -34,6 +35,8 @@ export function accessPolicy(req: Request, res: Response, next: NextFunction) {
   const publicRead = req.method === 'GET' && ['health', 'events', 'announcements', 'spotlight', 'school'].includes(family);
   if (publicRead && !req.headers.authorization) return next();
   authMiddleware(req, res, () => {
+    // The school desk checks individual capabilities, class and family links per operation.
+    if (family === 'desk' && ['GET','POST','HEAD'].includes(req.method)) return next();
     const role = req.user!.role;
     const admin = ['SUPER_ADMIN', 'SCHOOL_ADMIN'].includes(role);
     const educator = admin || role === 'TEACHER';
