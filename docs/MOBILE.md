@@ -10,7 +10,15 @@ Open [the mobile site](https://campusos-sable.vercel.app/mobile/) or install the
 - Staff can check in, request leave and approve visitors. Delegated admissions, transport and resource duties appear when granted.
 - Both administrator roles can review leave, admissions, fees, visits, shifts, class cover and office requests.
 
-The Updates tab shows the inbox and school notices. There are no background push notifications. Account includes sign-out, privacy information and a link to the help desk. Full administration, bulk work and printing remain available on the website. The Android app displays document previews.
+## Explore and personalise
+
+Open the menu in the top bar to search for tools by name or task. Pin up to four on Home. If all four slots are occupied, choose which one to replace. The same menu offers four accent colours. The phone remembers the last successful role and keeps shortcuts, colour and focus progress separately for each account, including after sign-out. Saved pins never grant access.
+
+Planner combines class times, school events, assignment deadlines and relevant reminders for the week. Tap a day or switch to Week. Open an item for its register or expand an event to register when places are available. The home preview prioritises ongoing and upcoming items in the school time zone.
+
+Focus runs for 5, 15, 25 or 45 minutes. The countdown follows the device clock across navigation and reloads. Check Focus for completion. There is no background alarm.
+
+Inbox shows individual updates and school notices. There are no background push notifications. Account includes sign-out, privacy information and a link to the help desk. Full administration, bulk work and printing remain available on the website. The Android app displays document previews.
 
 ## Build
 

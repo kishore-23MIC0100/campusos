@@ -6,6 +6,7 @@ type Props = {
   children: ReactNode;
   className?: string;
   busy?: boolean;
+  focusFirstField?: boolean;
 };
 const focusableSelector =
   'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -18,6 +19,7 @@ export function AccessibleDialog({
   children,
   className = "",
   busy = false,
+  focusFirstField = true,
 }: Props) {
   const surface = useRef<HTMLDivElement>(null);
   const current = useRef({ onClose, busy });
@@ -38,7 +40,7 @@ export function AccessibleDialog({
       Array.from(
         dialog.querySelectorAll<HTMLElement>(focusableSelector),
       ).filter((element) => element.getClientRects().length > 0);
-    const initial = dialog.querySelector<HTMLElement>(
+    const initial = focusFirstField && dialog.querySelector<HTMLElement>(
       "input:not([disabled]), select:not([disabled]), textarea:not([disabled])",
     );
     (initial || controls()[0] || dialog).focus();
@@ -79,7 +81,7 @@ export function AccessibleDialog({
       document.body.style.overflow = previousOverflow;
       if (opener?.isConnected) opener.focus();
     };
-  }, []);
+  }, [focusFirstField]);
 
   return (
     <div

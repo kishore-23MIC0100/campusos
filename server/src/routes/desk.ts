@@ -1,3 +1,4 @@
+import { planner } from '../desk/planner.js';
 import { Router, type RequestHandler } from 'express';
 import { logAudit } from '../middleware/auth.js';
 import { check, context, zone, DeskError, rows, type Context, type Input } from '../desk/core.js';
@@ -114,6 +115,8 @@ const handle: RequestHandler = (req, res, next) => {
   try {
     const c = context(req.user!),
       section = String(req.params.section) as Section;
+    if (req.params.section === 'planner' && req.method !== 'POST')
+      return res.json(planner(c, req.query.start ?? c.today));
     if (req.params.section === 'tools' && req.method !== 'POST')
       return res.json({ sections: c.sections });
     if (req.params.section === 'overview' && req.method !== 'POST') return res.json(highlights(c));

@@ -22,6 +22,9 @@ export const registers = [
   "resources",
   "progress",
   "cover",
+  "reviews",
+  "duties",
+  "privacy",
 ] as const;
 export type Register = (typeof registers)[number];
 export type Tool = Register | "roll" | "timetable" | "homework" | "leave";
@@ -39,4 +42,51 @@ export function dailyTools(role: Role, sections: readonly Section[]): Tool[] {
 }
 export function secondary(role: Role): Tool {
   return isFamily(role) || role === "TEACHER" ? "timetable" : "leave";
+}
+
+// Only expose a school register when the API granted it. Administrative exports
+// and the full account manager stay in the browser workspace.
+export function availableTools(role: Role, sections: readonly Section[]): Tool[] {
+  const list: Tool[] = [...dailyTools(role, sections), secondary(role), "leave"];
+  if (isAdmin(role)) list.push("timetable");
+  for (const name of registers) {
+    if (name === "privacy" && role !== "PARENT") continue;
+    if (sections.includes(name)) list.push(name);
+  }
+  return Array.from(new Set(list));
+}
+export const href = (key: Tool) => (registers.some((r) => r === key) ? "/desk/" + key : "/" + key);
+export const defaultPins = (role: Role): Tool[] =>
+  isAdmin(role)
+    ? ["leave", "fees", "attendance", "visitors"]
+    : role === "TEACHER"
+      ? ["timetable", "lessons", "attendance", "leave"]
+      : role === "STAFF"
+        ? ["visitors", "leave", "reviews", "help"]
+        : role === "PARENT"
+          ? ["homework", "timetable", "fees", "progress"]
+          : ["roll", "timetable", "fees", "progress"];
+export function safePins(available: Tool[], saved: unknown, role: Role): Tool[] {
+  const values: unknown[] = Array.isArray(saved) ? saved : defaultPins(role);
+  return available.length
+    ? Array.from(new Set(values.filter((v): v is Tool => available.includes(v as Tool)))).slice(
+        0,
+        4,
+      )
+    : [];
+}
+export function readSetting<T>(key: string, fallback: T): T {
+  try {
+    const value = localStorage.getItem(key);
+    return value ? JSON.parse(value) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+export function writeSetting(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* private session */
+  }
 }

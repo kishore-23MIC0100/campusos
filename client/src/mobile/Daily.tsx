@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import { useState, type ReactNode } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { api, type User } from "../services/api";
@@ -47,7 +48,11 @@ function Write({
 }
 const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 export function Timetable({ user, today }: { user: User; today: string }) {
-  const [day, pick] = useState(new Date(today + "T12:00:00").getDay());
+  const [params] = useSearchParams();
+  const target = params.get("date") || today;
+  const [day, pick] = useState(
+    new Date((isNaN(Date.parse(target)) ? today : target) + "T12:00:00").getDay(),
+  );
   return (
     <Load
       id="week"
@@ -95,6 +100,8 @@ export function Timetable({ user, today }: { user: User; today: string }) {
   );
 }
 export function Homework({ role }: { role: Role }) {
+  const [params] = useSearchParams();
+  const selected = params.get("id");
   const [sent, set] = useState("");
   return (
     <Load id="work" read={() => api.getHomework()}>
@@ -104,6 +111,7 @@ export function Homework({ role }: { role: Role }) {
           {[...homework]
             .sort(
               (a, b) =>
+                Number(b.id === selected) - Number(a.id === selected) ||
                 Number(!!a.isSubmitted) - Number(!!b.isSubmitted) ||
                 String(a.due_date).localeCompare(String(b.due_date)),
             )
@@ -275,6 +283,8 @@ function TeacherRoll({
   );
 }
 export function Roll({ user, today }: { user: User; today: string }) {
+  const [query] = useSearchParams();
+  const [child, choose] = useState(query.get("student") || "");
   const [index, pick] = useState(0);
   if (user.role === "TEACHER") {
     const groups = user.allottedClasses || [],
@@ -309,15 +319,15 @@ export function Roll({ user, today }: { user: User; today: string }) {
   return (
     <Load id="children" read={() => api.getStudents()}>
       {({ students }) => {
-        const s = students[index];
+        const s = students.find((row) => row.id === child) || students[0];
         if (!s) return <Empty>No enrolment linked. Ask the school office for help.</Empty>;
         return (
           <>
             <label>
               Student
-              <select value={index} onChange={(e) => pick(+e.target.value)}>
-                {students.map((s, i) => (
-                  <option key={s.id} value={i}>
+              <select value={s.id} onChange={(e) => choose(e.target.value)}>
+                {students.map((s) => (
+                  <option key={s.id} value={s.id}>
                     {s.first_name} {s.last_name} · {s.grade} {s.section}
                   </option>
                 ))}

@@ -388,3 +388,43 @@ test('absence notifications reach linked families once and corrections follow a 
   assert.equal(alerts.length, 2);
   assert.ok(alerts.every((n: any) => n.link_url === '/attendance'));
 });
+
+test('week planner validates dates, protects family scope and hides event rosters', async () => {
+  assert.equal((await call('/desk/planner')).status, 401);
+  await desk(staff, 'planner?start=2026-02-31', undefined, 400);
+  await desk(student, 'planner', { action: 'edit' }, 403);
+  const when = '2030-01-07';
+  const result = await call('/events', tokens[admin], 'POST', {
+    title: 'Planner day',
+    date: when,
+    venue: 'Hall',
+    description: 'At school',
+    category: 'Academic',
+  });
+  assert.equal(result.status, 201);
+  const event = (await desk(parent, 'planner?start=' + when)).items.find(
+    (i: any) => i.title === 'Planner day',
+  );
+  assert.ok(event.event.open);
+  assert.equal(
+    (await call('/events/' + event.event.id + '/rsvp', tokens[parent], 'POST', {})).status,
+    200,
+  );
+  for (const role of Object.keys(tokens)) {
+    const week = await desk(role, 'planner?start=' + when);
+    assert.ok(week.items.every((i: any) => i.day >= when && i.day <= '2030-01-13'));
+    const item = week.items.find((i: any) => i.title === 'Planner day');
+    assert.equal(item.event.joined, role === parent);
+    assert.equal(JSON.stringify(week).includes('registered_users'), false);
+    assert.equal(
+      week.items.some((i: any) => i.kind === 'class'),
+      [student, parent, teacher].includes(role),
+    );
+    if (role === teacher)
+      assert.ok(
+        week.items
+          .filter((i: any) => i.kind === 'class')
+          .every((i: any) => i.title === 'Mathematics'),
+      );
+  }
+});

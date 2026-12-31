@@ -12,17 +12,11 @@ import {
 import {
   ArrowLeft,
   ArrowRight,
-  BookOpenCheck,
-  Bell,
   CalendarDays,
   CheckCheck,
   ChevronRight,
-  CircleUserRound,
-  ClipboardCheck,
-  Eye,
-  EyeOff,
-  Home,
   LogOut,
+  Menu,
   RefreshCw,
   WifiOff,
   ShieldCheck,
@@ -30,19 +24,23 @@ import {
 import "../workspace.css";
 import "../pages/desk/desk.css";
 import "./mobile.css";
-import mark from "./mark.svg";
-import { AccessibleDialog } from "../components/common/AccessibleDialog";
+import "./explore.css";
+import { Logo, SignIn } from "./Auth";
+import { Today } from "./Today";
+import { Focus, useFocus } from "./Focus";
+import { digits } from "./time";
+import { Planner } from "./Planner";
+import { accents, menu, Explore, type Accent, initials, tool } from "./navigation";
 import {
-  GraduationCap,
-  CheckCircle2,
-  UsersRound,
-  Presentation,
-  BriefcaseBusiness,
-  School,
-  LockKeyhole,
-  UserRound,
-  ArrowUpRight,
-} from "lucide-react";
+  availableTools,
+  readSetting,
+  writeSetting,
+  registers,
+  roleNames,
+  isFamily,
+  safePins,
+  href,
+} from "./tools";
 import {
   api,
   apiFetch,
@@ -53,201 +51,12 @@ import {
   type User,
 } from "../services/api";
 import type { Highlights } from "../../../server/src/desk/types";
-import { pages } from "../pages/desk/directory";
 import { pretty } from "../pages/desk/format";
-import {
-  isAdmin,
-  isFamily,
-  roleNames,
-  secondary,
-  dailyTools,
-  registers,
-  type Tool,
-  type Role,
-} from "./tools";
 import { Load, Loading, Retry, Empty } from "./load";
 import { Leave, Roll, Homework, Timetable } from "./Daily";
 const Registers = lazy(() => import("./Registers"));
 const android = navigator.userAgent.includes("ScholaxysAndroid/");
-const href = (k: Tool) => (registers.some((r) => r === k) ? "/desk/" + k : "/" + k);
-const label = (tool: Tool, role: Role): [string, typeof Home, string] => {
-  switch (tool) {
-    case "timetable":
-      return ["Timetable", CalendarDays, "Weekly classes"];
-    case "homework":
-      return ["Homework", BookOpenCheck, "Work due"];
-    case "roll":
-      return [
-        role === "TEACHER" ? "Take attendance" : "Attendance",
-        ClipboardCheck,
-        "Class register",
-      ];
-    case "leave":
-      return [isAdmin(role) ? "Approvals" : "Leave", CalendarDays, "Leave requests"];
-    default:
-      return [pages[tool][0], pages[tool][1], pages[tool][2]];
-  }
-};
-function Logo() {
-  return (
-    <div className="wordmark">
-      <img src={mark} width="34" height="34" alt="" />
-      Scholaxys
-    </div>
-  );
-}
-const roleIcons = {
-  STUDENT: GraduationCap,
-  PARENT: UsersRound,
-  TEACHER: Presentation,
-  STAFF: BriefcaseBusiness,
-  SCHOOL_ADMIN: School,
-  SUPER_ADMIN: ShieldCheck,
-};
-function SignIn({ login }: { login: (u: User) => void }) {
-  const [busy, wait] = useState(false),
-    [show, reveal] = useState(false),
-    [error, set] = useState("");
-  const [role, choose] = useState<Role | "">(""),
-    [help, open] = useState(false);
-  useEffect(() => {
-    Object.assign(window, {
-      scholaxysBack: () => {
-        if (!help) return false;
-        open(false);
-        return true;
-      },
-    });
-    return () => {
-      Reflect.deleteProperty(window, "scholaxysBack");
-    };
-  }, [help]);
-  return (
-    <main className="signin">
-      <div className="school-sky">
-        <Logo />
-      </div>
-      <section className="signin-sheet">
-        <h1>Welcome back</h1>
-        <p>Select your role and sign in to Scholaxys.</p>
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (busy) return;
-            if (!role) {
-              set("Choose your school role first.");
-              return;
-            }
-            const f = new FormData(e.currentTarget);
-            wait(true);
-            set("");
-            try {
-              login(
-                (await api.login(String(f.get("username")).trim(), String(f.get("password")), role))
-                  .user,
-              );
-            } catch (e) {
-              set((e as Error).message);
-            } finally {
-              wait(false);
-            }
-          }}
-        >
-          <fieldset className="role-grid" aria-label="School role">
-            {(Object.keys(roleNames) as Role[]).map((id) => {
-              const Icon = roleIcons[id];
-              return (
-                <label key={id} data-picked={id === role}>
-                  <input
-                    type="radio"
-                    name="role"
-                    value={id}
-                    checked={id === role}
-                    onChange={() => {
-                      choose(id);
-                      set("");
-                    }}
-                  />
-                  <Icon size={22} />
-                  {roleNames[id]}
-                  {id === role && <CheckCircle2 className="picked" size={15} />}
-                </label>
-              );
-            })}
-          </fieldset>
-          <label className="entry">
-            School ID or email
-            <span>
-              <UserRound size={19} />
-              <input
-                name="username"
-                placeholder="ID, username or email"
-                autoComplete="username"
-                autoCapitalize="none"
-                spellCheck={false}
-                maxLength={254}
-                required
-              />
-            </span>
-          </label>
-          <label className="entry">
-            Password
-            <span>
-              <LockKeyhole size={18} />
-              <input
-                type={show ? "text" : "password"}
-                name="password"
-                placeholder="Enter your password"
-                autoComplete="current-password"
-                required
-                maxLength={128}
-              />
-              <button
-                type="button"
-                aria-label={show ? "Hide password" : "Show password"}
-                onClick={() => reveal(!show)}
-              >
-                {show ? <EyeOff size={19} /> : <Eye size={19} />}
-              </button>
-            </span>
-          </label>
-          {error && <p role="alert">{error}</p>}
-          <button type="submit" className="primary" disabled={busy}>
-            {busy ? "Signing in…" : "Sign in"}
-            <ArrowRight size={19} />
-          </button>
-        </form>
-        <footer>
-          <button className="plain" onClick={() => open(true)}>
-            Need help signing in?
-          </button>
-          {!android && (
-            <a href="/">
-              Full website <ArrowUpRight size={15} />
-            </a>
-          )}
-        </footer>
-      </section>
-      {help && (
-        <AccessibleDialog className="box assist" title="Sign-in help" onClose={() => open(false)}>
-          <h2>Sign-in help</h2>
-          <p>
-            Choose the role your school assigned to you. Use the ID, username or email linked to
-            that account.
-          </p>
-          <p>
-            If you forgot your password, need approval or can’t find your child, contact your school
-            office. Never share your password.
-          </p>
-          <button className="primary" onClick={() => open(false)}>
-            Back to sign in
-          </button>
-        </AccessibleDialog>
-      )}
-    </main>
-  );
-}
-function Updates() {
+function Updates({ count }: { count: (n: number) => void }) {
   const [tab, choose] = useState("Inbox"),
     [error, set] = useState("");
   return (
@@ -270,6 +79,7 @@ function Updates() {
                   onClick={async () => {
                     try {
                       await api.markAllNotificationsRead();
+                      count(0);
                       set("");
                       refresh();
                     } catch (e) {
@@ -296,6 +106,7 @@ function Updates() {
                       onClick={async () => {
                         try {
                           await api.markNotificationRead(n.id);
+                          count(Math.max(0, unreadCount - 1));
                           set("");
                           refresh();
                         } catch (e) {
@@ -357,7 +168,8 @@ function Profile({ user, logout }: { user: User; logout: () => void }) {
         <p>
           Scholaxys uses your school account to display records and send your changes to the school.
           This device keeps your sign-in session until you sign out or it expires. Sign out on
-          shared devices.
+          shared devices. Your last role, shortcuts, accent and focus progress stay on this device
+          after sign-out.
         </p>
         <p>
           Only authorised staff actions can request your location. Check-in verifies the school
@@ -381,144 +193,47 @@ function Profile({ user, logout }: { user: User; logout: () => void }) {
     </>
   );
 }
-const shortNames: Partial<Record<Tool, string>> = {
-  progress: "Progress",
-  attendance: "My shift",
-  visitors: "Visitors",
-  bus: "School bus",
-  fees: "Fees",
-  lessons: "Lessons",
-  roll: "Attendance",
-  help: "Help desk",
-  cover: "Class cover",
-  resources: "Resources",
-};
-function Today({ user, info, options }: { user: User; info: Highlights; options: Tool[] }) {
-  const { role } = user;
-  const main = role === "PARENT" ? "roll" : options[0];
-  const [, Icon] = label(main, role);
-  const metric = (k: Tool) => (k in pages ? info.metrics[k as keyof typeof pages] : undefined);
-  const name = user.fullName
-    .split(" ")
-    .slice(0, /^(mr|ms|mrs|dr)\.?$/i.test(user.fullName.split(" ")[0]) ? 2 : 1)
-    .join(" ");
-  const items = options.filter((k) => k !== main);
-  if (isFamily(role)) items.push("leave");
-
-  const title =
-    role === "TEACHER"
-      ? "Take attendance"
-      : isAdmin(role)
-        ? "Review admissions"
-        : role === "STAFF"
-          ? "Staff attendance"
-          : role === "PARENT"
-            ? "Check attendance"
-            : "Open homework";
-  return (
-    <div className="today">
-      <div className="day">
-        <small>
-          {new Date(info.today + "T12:00:00").toLocaleDateString("en-IN", {
-            weekday: "short",
-            day: "numeric",
-            month: "short",
-          })}
-        </small>
-        <h1>Hello, {name}</h1>
-        <p>{roleNames[role]}</p>
-      </div>
-      <Link className="lead" to={href(main)}>
-        <span className="action-mark">
-          <Icon size={24} />
-        </span>
-        <div>
-          <h2>{title}</h2>
-          <p>
-            {metric(main) ||
-              (isFamily(role)
-                ? main === "roll"
-                  ? "View each child’s register"
-                  : "Assignments and due dates"
-                : "Choose an assigned class")}
-          </p>
-        </div>
-        <ChevronRight size={22} />
-      </Link>
-      <h2>Quick access</h2>
-      <div className="quick">
-        {items.map((k) => {
-          const [name, Symbol] = label(k, role);
-          return (
-            <Link to={href(k)} key={k}>
-              <span>
-                <Symbol size={23} />
-              </span>
-              {isAdmin(role) && k === "attendance" ? "Staff register" : shortNames[k] || name}
-            </Link>
-          );
-        })}
-      </div>
-      {info.alerts.length > 0 && (
-        <>
-          <h2>Needs attention</h2>
-          {info.alerts.slice(0, 3).map((a, i) => (
-            <div className="box" key={i}>
-              <strong>{a.name}</strong>
-              <p>{a.detail}</p>
-            </div>
-          ))}
-        </>
-      )}
-      <div className="subhead">
-        <h2>Latest updates</h2>
-        <Link to="/updates">
-          See all <ArrowRight size={15} />
-        </Link>
-      </div>
-      <Load id="recent" read={api.getNotifications}>
-        {({ notifications }) =>
-          !notifications.length ? (
-            <Empty>No new updates from school.</Empty>
-          ) : (
-            <section className="latest">
-              {notifications.slice(0, 3).map((n) => (
-                <Link key={n.id} to="/updates">
-                  <Bell size={19} />
-                  <div>
-                    <strong>{n.title}</strong>
-                    <small>{pretty(n.created_at)}</small>
-                  </div>
-                  <ChevronRight size={17} />
-                </Link>
-              ))}
-            </section>
-          )
-        }
-      </Load>
-    </div>
-  );
-}
 function Workspace({ user, logout }: { user: User; logout: () => void }) {
-  const { pathname } = useLocation(),
+  const location = useLocation(),
+    { pathname } = location,
     navigate = useNavigate(),
     [stamp, bump] = useState(0);
+  const [drawer, show] = useState<"menu" | "edit" | null>(null);
+  const [unread, count] = useState(0);
+  const clock = useFocus(user.id);
+  const storage = "scholaxys.mobile." + user.id;
+  const [preferred, setPreferred] = useState<unknown>(() => readSetting(storage + ".pins", null));
+  const [accent, setAccent] = useState<Accent>(() => {
+    const value = readSetting<Accent>(storage + ".accent", "Iris");
+    return accents.includes(value) ? value : "Iris";
+  });
   const home = pathname === "/",
-    role = user.role,
-    second = secondary(role);
-  const menu = [
-    ["/", "Home", Home],
-    [href(second), label(second, role)[0], CalendarDays],
-    ["/updates", "Updates", Bell],
-    ["/account", "Account", CircleUserRound],
-  ] as const;
+    role = user.role;
   const reload = useRef<() => void>(() => {});
   const back = () => {
+    if (location.state?.fromPlanner) {
+      navigate(-1);
+      return;
+    }
     navigate("/", { replace: true });
-    reload.current();
   };
   useEffect(() => {
+    if (!home) return;
+    let current = true;
+    api
+      .getNotifications()
+      .then(({ unreadCount }) => {
+        if (current) count(unreadCount);
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [home, stamp]);
+  useEffect(() => {
     window.scrollTo(0, 0);
+    show(null);
+    if (home) reload.current();
     Object.assign(window, {
       scholaxysBack: () => {
         if (document.querySelector("[role=dialog]")) {
@@ -546,73 +261,91 @@ function Workspace({ user, logout }: { user: User; logout: () => void }) {
     >
       {(info, refresh) => {
         reload.current = refresh;
-        const tools = dailyTools(role, info.sections);
-        const routes = new Set([
-          ...tools,
-          second,
-          "leave",
-          ...(isAdmin(role) ? ["timetable"] : []),
-          "help",
-        ]);
-        const active = [...routes].find((k) => href(k as Tool) === pathname) as Tool | undefined;
+        const tools = availableTools(role, info.sections);
+        const active = tools.find((k) => href(k) === pathname);
         const heading = active
-          ? label(active, role)[0]
-          : menu.find(([path]) => path === pathname)?.[1];
+          ? tool(active, role).name
+          : pathname === "/account"
+            ? "Account"
+            : menu.find(([path]) => path === pathname)?.[1];
+        const pins = safePins(tools, preferred, role);
+        const openMenu = (
+          <button
+            className="round menu-button"
+            aria-label="Explore tools"
+            aria-haspopup="dialog"
+            aria-expanded={drawer !== null}
+            onClick={() => show("menu")}
+          >
+            <Menu size={22} />
+          </button>
+        );
         return (
-          <>
+          <div className="mobile-shell" data-accent={accent}>
             <header className="bar">
               {home ? (
-                <Logo />
+                <>
+                  {openMenu}
+                  <Logo />
+                </>
               ) : (
                 <>
-                  <button aria-label="Back to home" onClick={back}>
-                    <ArrowLeft />
+                  <button className="round" aria-label="Back" onClick={back}>
+                    <ArrowLeft size={21} />
                   </button>
                   <h1>{heading}</h1>
                 </>
               )}
-              <button
-                aria-label="Refresh"
-                onClick={() => {
-                  bump((x) => x + 1);
-                  refresh();
-                }}
-              >
-                <RefreshCw size={19} />
-              </button>
-              {home && (
-                <Link to="/account" className="avatar" aria-label="Open profile">
-                  {user.fullName
-                    .split(" ")
-                    .filter(Boolean)
-                    .slice(-2)
-                    .map((p) => p[0])
-                    .join("")
-                    .toUpperCase()}
-                </Link>
-              )}
+              <div className="bar-actions">
+                {pathname !== "/focus" && (
+                  <button
+                    className="round"
+                    aria-label="Refresh"
+                    onClick={() => {
+                      bump((n) => n + 1);
+                      refresh();
+                    }}
+                  >
+                    <RefreshCw size={18} />
+                  </button>
+                )}
+                {home ? (
+                  <Link to="/account" className="avatar" aria-label="Open profile">
+                    {initials(user.fullName)}
+                  </Link>
+                ) : (
+                  openMenu
+                )}
+              </div>
             </header>
             <main className="content" key={stamp}>
               <Suspense fallback={<Loading />}>
                 <Routes>
-                  <Route path="/" element={<Today user={user} info={info} options={tools} />} />
-                  <Route path="/updates" element={<Updates />} />
+                  <Route
+                    path="/"
+                    element={
+                      <Today user={user} info={info} pins={pins} edit={() => show("edit")} />
+                    }
+                  />
+                  <Route path="/planner" element={<Planner today={info.today} />} />
+                  <Route path="/focus" element={<Focus {...clock} />} />
+                  <Route path="/updates" element={<Updates count={count} />} />
                   <Route path="/account" element={<Profile user={user} logout={logout} />} />
                   <Route path="/leave" element={<Leave role={role} today={info.today} />} />
-                  {routes.has("roll") && (
+                  {tools.includes("roll") && (
                     <Route path="/roll" element={<Roll user={user} today={info.today} />} />
                   )}
-                  {routes.has("timetable") && (
+                  {tools.includes("timetable") && (
                     <Route
                       path="/timetable"
                       element={<Timetable user={user} today={info.today} />}
                     />
                   )}
-                  {routes.has("homework") && (
+                  {tools.includes("homework") && (
                     <Route path="/homework" element={<Homework role={role} />} />
                   )}
                   {registers
-                    .filter((k) => routes.has(k) && info.sections.includes(k))
+                    .filter((k) => tools.includes(k))
                     .map((k) => (
                       <Route key={k} path={href(k)} element={<Registers key={k} name={k} />} />
                     ))}
@@ -628,15 +361,39 @@ function Workspace({ user, logout }: { user: User; logout: () => void }) {
                   replace
                   aria-current={pathname === path ? "page" : undefined}
                   onClick={() => {
-                    if (path === "/") refresh();
+                    if (path === "/" && home) refresh();
                   }}
                 >
-                  <Icon size={22} />
-                  {title}
+                  <span>
+                    <Icon size={22} />
+                    {path === "/updates" && unread > 0 && (
+                      <b aria-label={unread + " unread"}>{Math.min(99, unread)}</b>
+                    )}
+                  </span>
+                  {path === "/focus" && clock.clock.end ? digits(clock.clock.remaining) : title}
                 </Link>
               ))}
             </nav>
-          </>
+            {drawer && (
+              <Explore
+                user={user}
+                available={tools}
+                pins={pins}
+                editing={drawer === "edit"}
+                accent={accent}
+                theme={(a) => {
+                  setAccent(a);
+                  writeSetting(storage + ".accent", a);
+                }}
+                changePins={(p) => {
+                  setPreferred(p);
+                  writeSetting(storage + ".pins", p);
+                }}
+                close={() => show(null)}
+                logout={logout}
+              />
+            )}
+          </div>
         );
       }}
     </Load>

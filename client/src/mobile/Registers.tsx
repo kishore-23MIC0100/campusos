@@ -2,7 +2,9 @@ import { useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { apiFetch } from "../services/api";
 import { Fees, Admissions } from "../pages/desk/Office";
-import { Attendance, Visitors, Help, Resources } from "../pages/desk/Campus";
+import { Reviews } from "../pages/desk/People";
+import { Privacy } from "../pages/desk/Privacy";
+import { Attendance, Visitors, Help, Resources, Duties } from "../pages/desk/Campus";
 import { Lessons, Cover, Progress } from "../pages/desk/Learning";
 import { BusRegister } from "../pages/desk/BusRegister";
 import { type Props, type Save } from "../pages/desk/kit";
@@ -10,6 +12,9 @@ import type { Desk } from "../../../server/src/desk/types";
 import { Load } from "./load";
 import type { Register } from "./tools";
 const pages: { [K in Register]: React.ComponentType<Props<K>> } = {
+  reviews: Reviews,
+  privacy: Privacy,
+  duties: Duties,
   fees: Fees,
   admissions: Admissions,
   attendance: Attendance,
