@@ -26,9 +26,6 @@ body {
   --font-sans: "DM Sans", system-ui, sans-serif;
   padding: env(safe-area-inset-top) 0 calc(98px + env(safe-area-inset-bottom));
 }
-.phone:has(.signin) {
-  padding-bottom: 22px;
-}
 .phone :where(h1, h2, h3, p, dl, dd) {
   margin: 0;
 }
@@ -325,7 +322,9 @@ body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 .signin {
-  margin: auto;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
 .school-sky {
   background: #cdeeff url("./campus.webp") 73% 60% / cover no-repeat;
@@ -333,10 +332,12 @@ body {
   padding: clamp(18px, 3vh, 32px) 6% 0;
 }
 .signin-sheet {
+  /* Paint the complete viewport, including the area below short login forms in WebView. */
   position: relative;
-  background: white;
+  flex: 1;
+  background: linear-gradient(180deg, white 68%, #f7faff);
   border-radius: 26px 26px 0 0;
-  margin: -17px auto 0;
+  margin: -17px 0 0;
   padding: clamp(19px, 3svh, 32px) 6% 8px;
 }
 .signin-sheet > h1 {

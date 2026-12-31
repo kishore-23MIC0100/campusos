@@ -60,6 +60,11 @@ public final class MainActivity extends ComponentActivity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         web = new WebView(this);
+        // Android's ranchu emulator can repeat a stale WebView tile below the login form.
+        // Hardware acceleration stays enabled on phones and tablets.
+        if ("ranchu".equals(android.os.Build.HARDWARE)) {
+            web.setLayerType(android.view.View.LAYER_TYPE_SOFTWARE, null);
+        }
         web.setBackgroundColor(Color.WHITE);
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
         WebSettings settings = web.getSettings();
