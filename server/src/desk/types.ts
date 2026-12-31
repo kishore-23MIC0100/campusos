@@ -162,3 +162,15 @@ export type Highlights = {
   metrics: Partial<Record<Section, string>>;
   alerts: { student: string; name: string; detail: string }[];
 };
+
+export interface PlanItem {
+  day: string;
+  kind: 'class' | 'homework' | 'event' | 'fees' | 'admissions' | 'lessons' | 'visitors' | 'leave';
+  title: string;
+  detail: string;
+  start?: string;
+  end?: string;
+  event?: { id: string; open: boolean; joined: boolean; description: string };
+  assignment?: string;
+}
+export type Week = { start: string; zone: string; items: PlanItem[] };

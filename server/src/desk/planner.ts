@@ -1,18 +1,7 @@
 import { date, group, rows, zone, type Context } from './core.js';
 import { visibleLessons } from './learning.js';
 import { balance, invoices } from './office.js';
-
-export interface PlanItem {
-  day: string;
-  kind: 'class' | 'homework' | 'event' | 'fees' | 'admissions' | 'lessons' | 'visitors' | 'leave';
-  title: string;
-  detail: string;
-  start?: string;
-  end?: string;
-  event?: { id: string; open: boolean; joined: boolean; description: string };
-  assignment?: string;
-}
-export type Week = { start: string; zone: string; items: PlanItem[] };
+import type { PlanItem, Week } from './types.js';
 
 // One scoped read for all seven days. Never expose event rosters, application details
 // or the underlying enrolment/fee records through the mobile calendar.

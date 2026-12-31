@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowRight, ChevronLeft, ChevronRight, CalendarDays, CalendarCheck2 } from "lucide-react";
-import type { PlanItem, Week } from "../../../server/src/desk/planner";
+import type { PlanItem, Week } from "../../../server/src/desk/types";
 import { api, apiFetch } from "../services/api";
 import { pretty } from "../pages/desk/format";
 import { Load, Empty } from "./load";
