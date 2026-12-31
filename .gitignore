@@ -46,3 +46,15 @@ playwright-report/
 
 # Local mutable database; demo records are generated from server/src/seed.ts
 server/data/
+
+# Android build products and local signing material
+.gradle/
+.kotlin/
+local.properties
+*.keystore
+*.jks
+*.p12
+*.aab
+*.apk
+*.apks
+android/app/release/

@@ -8,6 +8,10 @@
       "destination": "/api/health?__campusos_route=:path*"
     },
     {
+      "source": "/mobile",
+      "destination": "/mobile/index.html"
+    },
+    {
       "source": "/:path((?!api/).*)",
       "destination": "/index.html"
     }

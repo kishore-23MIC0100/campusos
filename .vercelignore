@@ -8,3 +8,5 @@ server/dist
 server/data/
 CampusOS_System_Architecture.pdf
 generate_pdf.py
+
+android/

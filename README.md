@@ -101,3 +101,5 @@ The audit page records successful, failed and blocked sign-ins with the selected
 When a shared review configuration is present, the local JSON demo seeds a fictional Iyer family with two linked students, 20 attendance entries per student, four subject results, four assignments, weekday schedules and four assessment formats (quiz, written response, code and file upload). Records are labeled as demonstration data in the student and parent dashboards. Existing academic profiles are preserved and repeated startup does not reset edited records. This seeder refuses to run in production, on Vercel, or with any PostgreSQL connection.
 
 Scholaxys workspaces use a midnight navy and electric lime palette with a light theme toggle. Existing route paths, environment names, database identifiers and authentication storage keys remain compatible with prior installations. Staff retains its dedicated `/staff/login` page; the administration sign-in no longer switches roles.
+
+See [Scholaxys Mobile](docs/MOBILE.md) for the compact mobile site, role shortcuts and Android builds.

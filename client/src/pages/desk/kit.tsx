@@ -63,9 +63,7 @@ export function Tag({
   warn?: boolean;
   good?: boolean;
 }) {
-  return (
-    <span className={"desk-tag " + (warn ? "warn" : good ? "good" : "")}>{children}</span>
-  );
+  return <span className={"desk-tag " + (warn ? "warn" : good ? "good" : "")}>{children}</span>;
 }
 export function Filter({
   query,
@@ -299,8 +297,10 @@ export function Print({
   label?: string;
 }) {
   const [printing, setPrinting] = useState(false);
+  const preview =
+    typeof navigator !== "undefined" && navigator.userAgent.includes("ScholaxysAndroid/");
   useEffect(() => {
-    if (!printing) return;
+    if (!printing || preview) return;
     const cleanup = () => setPrinting(false);
     window.addEventListener("afterprint", cleanup);
     const frame = requestAnimationFrame(() => window.print());
@@ -308,7 +308,29 @@ export function Print({
       cancelAnimationFrame(frame);
       window.removeEventListener("afterprint", cleanup);
     };
-  }, [printing]);
+  }, [printing, preview]);
+  if (preview) {
+    const title = label === "Receipt" ? label : label === "Print pass" ? "View pass" : "View card";
+    return (
+      <>
+        <button className="workspace-secondary" onClick={() => setPrinting(true)}>
+          {title}
+        </button>
+        {printing && (
+          <AccessibleDialog
+            title={title}
+            onClose={() => setPrinting(false)}
+            className="desk-dialog"
+          >
+            <div className="desk-preview">{children}</div>
+            <button className="workspace-secondary" onClick={() => setPrinting(false)}>
+              Close
+            </button>
+          </AccessibleDialog>
+        )}
+      </>
+    );
+  }
   return (
     <>
       <button className="workspace-secondary" onClick={() => setPrinting(true)}>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Scholaxys</string>
+    <color name="cobalt">#2158df</color>
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:colorAccent">@color/cobalt</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

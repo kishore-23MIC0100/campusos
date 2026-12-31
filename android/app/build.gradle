@@ -1,0 +1,44 @@
+plugins { id 'com.android.application' }
+
+def uploadStore = System.getenv('SCHOLAXYS_UPLOAD_STORE')
+def uploadPassword = System.getenv('SCHOLAXYS_UPLOAD_PASSWORD')
+android {
+    namespace = 'app.scholaxys.mobile'
+    compileSdk { version = release(37) { minorApiLevel = 0 } }
+    defaultConfig {
+        applicationId = 'app.scholaxys.mobile'
+        minSdk = 26
+        targetSdk = 37
+        versionCode = 1
+        versionName = '1.0.0'
+    }
+    buildFeatures { buildConfig = true }
+    signingConfigs {
+        if (uploadStore && uploadPassword) {
+            upload {
+                storeFile = file(uploadStore)
+                storePassword = uploadPassword
+                keyAlias = 'upload'
+                keyPassword = uploadPassword
+            }
+        }
+    }
+    buildTypes {
+        debug { applicationIdSuffix = '.debug' }
+        release {
+            if (uploadStore && uploadPassword) signingConfig = signingConfigs.upload
+        }
+    }
+    sourceSets.main.assets.srcDirs = ['../../client/dist/mobile']
+}
+tasks.named('preBuild') {
+    doFirst {
+        if (!file('../../client/dist/mobile/index.html').isFile()) {
+            throw new GradleException("Run npm --prefix client run build:mobile first.")
+        }
+    }
+}
+dependencies {
+    implementation 'androidx.webkit:webkit:1.17.1'
+    implementation 'androidx.activity:activity:1.13.0'
+}

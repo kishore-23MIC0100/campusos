@@ -43,6 +43,7 @@ export const LandingPage = () => {
             className={menu ? "public-links open" : "public-links"}
             aria-label="Main navigation"
           >
+            <a className="quick-mobile-entry" href="/mobile/">Scholaxys Mobile</a>
             <a href="#platform" onClick={() => setMenu(false)}>
               The platform
             </a>
